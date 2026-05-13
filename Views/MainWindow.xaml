@@ -1,0 +1,1192 @@
+﻿<Window x:Class="CS2PerformanceSystem.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:viewModels="clr-namespace:CS2PerformanceSystem.ViewModels"
+        xmlns:helpers="clr-namespace:CS2PerformanceSystem.Helpers"
+        Icon="pack://application:,,,/Assets/Icons/app.ico"
+        xmlns:models="clr-namespace:CS2PerformanceSystem.Models"
+        Title="CS2 Performance System"
+        Height="720"
+        Width="1100"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Maximized"
+        Background="{StaticResource Bg}"
+        Foreground="{StaticResource Text}">
+
+    <Window.DataContext>
+        <viewModels:MainViewModel/>
+    </Window.DataContext>
+
+    <Window.Resources>
+        <helpers:BooleanToVisibilityInverseConverter x:Key="BoolToVisInv"/>
+        <helpers:ToastTypeToBrushConverter x:Key="ToastAccentBrush"/>
+        <helpers:ToastTypeToBackgroundConverter x:Key="ToastBgBrush"/>
+    </Window.Resources>
+
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- HEADER -->
+
+        <!-- HEADER -->
+        <Border Grid.Row="0"
+        Background="{StaticResource Panel}"
+        CornerRadius="14"
+        Padding="14"
+        Margin="0,0,0,14"
+        BorderBrush="{StaticResource Border}"
+        BorderThickness="1">
+
+            <!-- 3-column header: left / centered prime / right actions -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- LEFT: Logo + Title -->
+                <StackPanel Grid.Column="0"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center">
+                    <Image Source="pack://application:,,,/Assets/Images/appLogo.png"
+                   Width="82"
+                   Height="82"
+                   Margin="0,0,14,0"
+                   RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Norevia CS2 Performance System"
+                           FontSize="18"
+                           FontWeight="Bold">
+                            <TextBlock.Foreground>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#FBBF24" Offset="0"/>
+                                    <GradientStop Color="#FB923C" Offset="0.55"/>
+                                    <GradientStop Color="#F59E0B" Offset="1"/>
+                                </LinearGradientBrush>
+                            </TextBlock.Foreground>
+                        </TextBlock>
+
+                        <TextBlock Text="{Binding Diagnostics.AppVersion, StringFormat=Version {0}}"
+                           Foreground="{StaticResource TextMuted}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- CENTER: PRIME badge (always centered between title and right edge) -->
+                <Border Grid.Column="1"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="{StaticResource Accent}"
+                CornerRadius="999"
+                Padding="14,7"
+                Visibility="{Binding IsPrime, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="PRIME"
+                       Foreground="#07130F"
+                       FontWeight="Bold"
+                               />
+                </Border>
+
+                <!-- RIGHT: Restart (80% feel) + Admin/Ready at far right -->
+                <StackPanel Grid.Column="2"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Right">
+
+                    <!-- Restart as Admin (soft green, hidden when already admin) -->
+                    <Button Content="Restart as Admin"
+                    Command="{Binding RestartAsAdminCommand}"
+                    Height="38"
+                    MinWidth="160"
+                    Padding="18,11"
+                    Margin="0,0,12,0"
+                    Background="#153C33"
+                    BorderBrush="#2A6E5F"
+                    Foreground="{StaticResource Text}"
+                    VerticalContentAlignment="Center"
+                    Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVisInv}}"/>
+
+                    <!-- Admin + Status pill (near 95% right - last element) -->
+                    <Border CornerRadius="12"
+                    Padding="12,7"
+                    Background="#0F1727"
+                    BorderBrush="{StaticResource Border}"
+                    BorderThickness="1">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+
+                            <!-- Admin dot -->
+                            <Ellipse Width="8" Height="8" Margin="0,0,10,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{StaticResource AdminBadDot}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsAdmin}" Value="True">
+                                                <Setter Property="Fill" Value="{StaticResource AdminOkDot}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+
+                            <TextBlock Text="Admin:" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0"/>
+
+                            <TextBlock FontWeight="SemiBold" Foreground="{StaticResource Text}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="No"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsAdmin}" Value="True">
+                                                <Setter Property="Text" Value="Yes"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <!-- READY DOT in the middle between Admin and Ready -->
+                            <Ellipse Width="6" Height="6" Margin="10,0,10,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <!-- default: “trula višnja” -->
+                                        <Setter Property="Fill" Value="#8B1E3F"/>
+                                        <Style.Triggers>
+                                            <!-- when CS2 running: green -->
+                                            <DataTrigger Binding="{Binding IsCS2Running}" Value="True">
+                                                <Setter Property="Fill" Value="{StaticResource Accent}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+
+                            <!-- Status text -->
+                            <TextBlock FontWeight="SemiBold" Foreground="{StaticResource Text}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="Ready"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCS2Running}" Value="True">
+                                                <Setter Property="Text" Value="CS2 Running"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </Grid>
+        </Border>
+        <!-- TABS -->
+        <TabControl Grid.Row="1"
+                    Padding="12"
+                    Background="{StaticResource Bg}"
+                    BorderBrush="{StaticResource Border}"
+                    BorderThickness="1"
+                    ItemContainerStyle="{StaticResource NavTabItem}"
+                    >
+
+            <!-- ========================= -->
+            <!-- MONITOR TAB -->
+            <!-- ========================= -->
+            <TabItem Header="Monitor">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18">
+
+                        <TextBlock Text="Live Stats" Style="{StaticResource SectionTitle}"/>
+
+                        <WrapPanel>
+
+                            <!-- GPU (Name + Usage) -->
+                            <Border Style="{StaticResource Card}" Width="440">
+                                <StackPanel>
+                                    <TextBlock Text="GPU" Style="{StaticResource SmallLabel}"/>
+                                    <TextBlock Text="{Binding CurrentStats.GpuName}"
+                                               Style="{StaticResource BigValue}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,2,0,10"/>
+                                    <TextBlock Text="{Binding CurrentStats.GpuUsage, StringFormat=Usage: {0}%}"
+                                               Foreground="{StaticResource TextMuted}"
+                                               Margin="0,0,0,8"/>
+                                    <ProgressBar Value="{Binding CurrentStats.GpuUsage}" Height="14" Visibility="{Binding LiveScanActive, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- CPU (Name + Usage) -->
+                            <Border Style="{StaticResource Card}" Width="440">
+                                <StackPanel>
+                                    <TextBlock Text="CPU" Style="{StaticResource SmallLabel}"/>
+
+                                    <!-- CPU NAME (dodaj CpuName u stats, vidi dole u DIO CPU) -->
+                                    <TextBlock Text="{Binding CurrentStats.CpuName}"                                               
+                                               Style="{StaticResource SmallLabel}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,2,0,8"/>
+
+                                    <TextBlock Text="{Binding CurrentStats.CpuUsage, StringFormat=Usage: {0}%}"
+                                               Foreground="{StaticResource TextMuted}"
+                                               Style="{StaticResource BigValue}"
+                                               Margin="0,0,0,8"/>
+                                    <ProgressBar Value="{Binding CurrentStats.CpuUsage}" Height="14"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- RAM (Total + Usage) -->
+                            <Border Style="{StaticResource Card}" Width="320">
+                                <StackPanel>
+                                    <TextBlock Text="Memory" Style="{StaticResource SmallLabel}"/>
+                                    <TextBlock Text="{Binding CurrentStats.TotalRamGb, StringFormat=Total: {0} GB}"
+                                               Margin="0,2,0,8"/>
+                                    <TextBlock Text="{Binding CurrentStats.RamUsage, StringFormat=Usage: {0}%}"
+                                               Style="{StaticResource BigValue}"
+                                               Foreground="{StaticResource TextMuted}"
+                                               Margin="0,0,0,8"/>
+                                    <ProgressBar Value="{Binding CurrentStats.RamUsage}" Height="14"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Ping -->
+                            <Border Style="{StaticResource Card}" Width="200">
+                                <StackPanel>
+                                    <TextBlock Text="Ping" Style="{StaticResource SmallLabel}"/>
+                                    <TextBlock Text="{Binding CurrentStats.Ping, StringFormat={}{0} ms}"
+                                               Style="{StaticResource BigValue}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- CS2 -->
+                            <Border Style="{StaticResource Card}" Width="260">
+                                <Grid>
+
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- TEXT CONTENT -->
+                                    <StackPanel Grid.Column="0">
+
+                                        <TextBlock Text="CS2" Style="{StaticResource SmallLabel}"/>
+
+                                        <TextBlock FontWeight="SemiBold"
+                       FontSize="15"
+                       Margin="0,4,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="Not Running"/>
+                                                    <Setter Property="Foreground" Value="#8B1E3F"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsCS2Running}" Value="True">
+                                                            <Setter Property="Text" Value="Running"/>
+                                                            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+
+                                        <TextBlock Text="Start CS2 to enable live tracking"
+                       Foreground="{StaticResource TextMuted}"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Margin="0,6,0,0"
+                       Opacity="0.8"
+                       Visibility="{Binding IsCS2Running, Converter={StaticResource BoolToVisInv}}"/>
+
+                                    </StackPanel>
+
+                                    <!-- CS2 LOGO -->
+                                    <Image Grid.Column="1"
+       Source="pack://application:,,,/CS2PerformanceSystem;component/Assets/Images/cs2-logo.png"
+       Width="60"
+       Height="60"
+       Margin="2,2,15,2"
+       VerticalAlignment="Center"
+       Opacity="0.75"
+       RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                                </Grid>
+                            </Border>
+
+                        </WrapPanel>
+
+                        <!-- Status text -->
+                        <Border Background="{StaticResource Panel}"
+                                BorderBrush="{StaticResource Border}"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="12"
+                                Margin="0,10,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Status:" Foreground="{StaticResource TextMuted}" Margin="0,0,8,0"/>
+                                <TextBlock x:Name="StatusText"
+                                           Text="Idle"
+                                           FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="CS2 Smart Analyzer" Style="{StaticResource SectionTitle}"/>
+
+                        <!-- SCORE BADGE -->
+                        <Border Background="#0F172A"
+        CornerRadius="16"
+        Padding="20"
+        Margin="0,0,0,16"
+        BorderThickness="2"
+        BorderBrush="#1F2937">
+
+                            <StackPanel HorizontalAlignment="Center">
+                                <TextBlock Text="SYSTEM SCORE"
+                   FontSize="11"
+                   Foreground="#9CA3AF"
+                   HorizontalAlignment="Center"/>
+
+                                <TextBlock Text="{Binding AnalyzerScoreText}"
+                   FontSize="40"
+                   FontWeight="Bold"
+                   Foreground="{Binding AnalyzerScoreColor}"
+                   HorizontalAlignment="Center"/>
+
+                                <TextBlock Text="{Binding AnalyzerSummary}"
+                   Margin="0,6,0,0"
+                   FontSize="13"
+                   Foreground="#C9D4EA"
+                   TextAlignment="Center"
+                   TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ANALYZER CARD -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+
+                                <TextBlock Text="One click analysis: bottleneck, memory pressure and latency hints."
+                   Foreground="{StaticResource TextMuted}"
+                   TextWrapping="Wrap"
+                   Margin="0,0,0,10"/>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                    <Button Content="Analyze My System"
+                    Command="{Binding RunSmartAnalyzerCommand}"
+                    Style="{StaticResource AnalyzerButton}"
+                    IsEnabled="{Binding CanRunAnalyzer}"                        
+                    Height="42"
+                    Width="220"
+                    Margin="0,0,10,0"/>
+
+                                    <Button Content="Run Windows Checks"
+                    Command="{Binding RunWindowsChecksCommand}"
+                    IsEnabled="{Binding CanRunAnalyzer}"
+                    Style="{StaticResource AnalyzerButton}"
+                    Height="42"
+                    Width="180"
+                    Margin="0,0,10,0"/>
+
+                                    <Button Content="Fix Now (PRIME)"
+                    Command="{Binding FixNowCommand}"
+                    IsEnabled="{Binding CanRunAnalyzer}"
+                    Style="{StaticResource PrimaryButton}"
+                    Height="42"
+                    Width="180"/>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding LiveScanStatusText}"
+                   Foreground="#FFD166"
+                   Margin="0,0,0,8"
+                   TextWrapping="Wrap"
+                   Visibility="{Binding LiveScanActive, Converter={StaticResource BoolToVis}}"/>
+
+                                <ProgressBar Height="10"
+                     Minimum="0"
+                     Maximum="100"
+                     Value="{Binding LiveScanProgress}"
+                     Margin="0,0,0,12"
+                     Visibility="{Binding LiveScanActive, Converter={StaticResource BoolToVis}}"/>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                    <Button Content="Enable Power Plan"
+                    Command="{Binding EnablePowerPlanCommand}"
+                    IsEnabled="{Binding CanRunAnalyzer}"
+                    Style="{StaticResource AnalyzerButton}"                        
+                    Margin="0,0,8,0"
+                    Visibility="{Binding Settings.ApplyHighPerformancePowerPlan, Converter={StaticResource BoolToVisInv}}"/>
+
+                                    <Button Content="Enable TCP"
+                    Command="{Binding EnableTcpTweaksCommand}"
+                    IsEnabled="{Binding CanRunAnalyzer}"
+                    Style="{StaticResource AnalyzerButton}"                        
+                    Margin="0,0,8,0"
+                    Visibility="{Binding Settings.ApplyTcpTweaks, Converter={StaticResource BoolToVisInv}}"/>
+
+                                    <Button Content="Enable Auto-Apply"
+        Command="{Binding EnableAutoApplyCommand}"
+        Style="{StaticResource AnalyzerButton}"
+        IsEnabled="{Binding CanRunAnalyzer}"
+        Visibility="{Binding Settings.AutoApplyOnCS2Start, Converter={StaticResource BoolToVisInv}}"/>
+                                </StackPanel>
+
+                                <TextBox Text="{Binding SmartAnalyzerReport}"
+                 Height="170"
+                 TextWrapping="Wrap"
+                 VerticalScrollBarVisibility="Auto"
+                 IsReadOnly="True"/>
+
+                                <!-- FINDINGS -->
+                                <ItemsControl ItemsSource="{Binding SmartFindings}" Margin="0,12,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="6"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Accent stripe -->
+                                                <Border Grid.Column="0" CornerRadius="6,0,0,6">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#2A3650"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Severity}" Value="Success">
+                                                                    <Setter Property="Background" Value="#22C55E"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Severity}" Value="Warning">
+                                                                    <Setter Property="Background" Value="#FACC15"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Severity}" Value="Critical">
+                                                                    <Setter Property="Background" Value="#EF4444"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                </Border>
+
+                                                <!-- Main card (badge is inside, so it's seamless) -->
+                                                <Border Grid.Column="1"
+                CornerRadius="0,14,14,0"
+                Padding="14"
+                Background="#111827"
+                BorderThickness="1"
+                BorderBrush="#1F2937">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <!-- Left text -->
+                                                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                                            <TextBlock Text="{Binding Title}"
+                               FontWeight="SemiBold"
+                               Foreground="White"
+                               FontSize="13"/>
+
+                                                            <TextBlock Text="{Binding Details}"
+                               Margin="0,6,0,0"
+                               TextWrapping="Wrap"
+                               Foreground="#C9D4EA"
+                               FontSize="12"/>
+                                                        </StackPanel>
+
+                                                        <!-- Right badge (flush, small, almost transparent) -->
+                                                        <Border Grid.Column="1"
+                        VerticalAlignment="Top"
+                        HorizontalAlignment="Right"
+                        Padding="10,3"
+                        CornerRadius="999"
+                        BorderThickness="1"
+                        Margin="0"
+                        SnapsToDevicePixels="True">
+
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <!-- almost transparent background -->
+                                                                    <Setter Property="Background" Value="#14111827"/>
+                                                                    <!-- border in tone of card background (so seam is invisible) -->
+                                                                    <Setter Property="BorderBrush" Value="#111827"/>
+
+                                                                    <Style.Triggers>
+                                                                        <!-- keep bg/border same, only text color changes by severity -->
+                                                                        <DataTrigger Binding="{Binding Severity}" Value="Success">
+                                                                            <Setter Property="Background" Value="#14111827"/>
+                                                                            <Setter Property="BorderBrush" Value="#111827"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Severity}" Value="Warning">
+                                                                            <Setter Property="Background" Value="#14111827"/>
+                                                                            <Setter Property="BorderBrush" Value="#111827"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Severity}" Value="Critical">
+                                                                            <Setter Property="Background" Value="#14111827"/>
+                                                                            <Setter Property="BorderBrush" Value="#111827"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+
+                                                            <TextBlock FontWeight="SemiBold" FontSize="11">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Text" Value="OK"/>
+                                                                        <Setter Property="Foreground" Value="#22C55E"/>
+
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Severity}" Value="Warning">
+                                                                                <Setter Property="Text" Value="Can improve"/>
+                                                                                <Setter Property="Foreground" Value="#FACC15"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding Severity}" Value="Critical">
+                                                                                <Setter Property="Text" Value="Needs attention"/>
+                                                                                <Setter Property="Foreground" Value="#EF4444"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ========================= -->
+            <!-- OPTIMIZER TAB -->
+            <!-- ========================= -->
+            <TabItem Header="Optimizer">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="18">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- ROW 0: Upgrade (ako nije PRIME) -->
+                        <Border Grid.Row="0"
+        Background="#111C2E"
+                Visibility="{Binding IsPrime, Converter={StaticResource BoolToVisInv}}">
+                            <StackPanel>
+                                <TextBlock Text="Upgrade to PRIME"
+                           FontSize="16"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource Accent}"
+                           Margin="0,0,0,6"/>
+
+                                <TextBlock Text="Unlock advanced optimizer features and automatic CS2 performance boost."
+                           TextWrapping="Wrap"
+                           Foreground="{StaticResource TextMuted}"
+                           Margin="0,0,0,10"/>
+
+                                <TextBox Text="{Binding LicenseInput, UpdateSourceTrigger=PropertyChanged}"
+                         Margin="0,0,0,10"/>
+                                <TextBlock Text="Purchase your key on norevia.app and paste it here."
+           Foreground="{StaticResource TextMuted}"
+           FontSize="11"
+           Margin="0,4,0,0"/>
+
+                                <WrapPanel>
+                                    <Button Content="Activate"
+            Command="{Binding ActivateLicenseCommand}"
+            Style="{StaticResource PrimaryButton}"
+            Height="40"
+            MinWidth="140"
+            Margin="0,0,10,10"/>
+
+                                    <Button Content="Paste"
+            Command="{Binding PasteLicenseCommand}"
+            Style="{StaticResource UtilityButton}"
+            Height="40"
+            MinWidth="120"
+            Margin="0,0,10,10"/>
+
+                                    <Button Content="Buy Key"
+            Command="{Binding OpenBuyKeyPageCommand}"
+            Style="{StaticResource AnalyzerButton}"
+            Height="40"
+            MinWidth="140"
+            Margin="0,0,10,10"/>
+                                </WrapPanel>
+
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ROW 1: Options + Presets side-by-side -->
+                        <Grid Grid.Row="1" Margin="0,12,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.4*"/>
+                                <ColumnDefinition Width="1*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Options + Actions together -->
+                            <Border Grid.Column="0" Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Text="Optimizer Options"
+                   FontSize="16"
+                   FontWeight="Bold"
+                   Margin="0,0,0,10"/>
+
+                                    <CheckBox Content="High Performance Power Plan"
+          IsChecked="{Binding Settings.ApplyHighPerformancePowerPlan}"
+          Margin="0,0,0,8"/>
+
+                                    <CheckBox Content="TCP Tweaks via netsh"
+          IsChecked="{Binding Settings.ApplyTcpTweaks}"
+          Margin="0,0,0,8"/>
+
+                                    <CheckBox Content="Auto Apply When CS2 Starts"
+          IsChecked="{Binding Settings.AutoApplyOnCS2Start}"
+          Margin="0,0,0,14"/>
+
+                                    <!-- Actions (VRATI dugmad ovdje) -->
+                                    <WrapPanel Margin="0,6,0,0">
+                                        <Button Content="Apply Selected"
+        Command="{Binding ApplySelectedCommand}"
+        Style="{StaticResource AnalyzerButton}"
+        Height="40"
+        MinWidth="180"
+        Margin="0,0,10,10"/>
+
+                                        <Button Content="Save Settings"
+                    Command="{Binding SaveSettingsCommand}"
+                    Style="{StaticResource UtilityButton}"
+                    Height="40"
+                    MinWidth="150"
+                    Margin="0,0,10,10"/>
+                                    </WrapPanel>
+
+                                    <!-- Optional hint kada nije PRIME -->
+                                    <TextBlock Text="Prime required for optimizer actions."
+                   Foreground="{StaticResource TextMuted}"
+                   FontSize="11"
+                   TextWrapping="Wrap"
+                   Margin="0,2,0,0"
+                   Visibility="{Binding IsPrime, Converter={StaticResource BoolToVisInv}}"/>
+                                </StackPanel>
+                            </Border>
+                            <!-- Presets -->
+                            <Border Grid.Column="1" Style="{StaticResource Card}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- header -->
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- helper -->
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- combo -->
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- description -->
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- apply -->
+                                        <RowDefinition Height="*"/>
+                                        <!-- spacer -->
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Title + actions -->
+                                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Text="Presets"
+                   FontSize="16"
+                   FontWeight="Bold"/>
+
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                            <Button Content="Export"
+                    Command="{Binding ExportPresetCommand}"
+                    Style="{StaticResource UtilityButton}"                                
+                    Height="36"
+                    Padding="10,0,10,0"
+                    Margin="0,0,10,0"/>
+                                            <Button Content="Import"
+                    Command="{Binding ImportPresetCommand}"
+                    Style="{StaticResource UtilityButton}"                                
+                    Height="36"
+                    Padding="10,0,10,0"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!-- Helper -->
+                                    <TextBlock Grid.Row="1"
+               Text="Choose a preset and apply it in one click."
+               Foreground="{StaticResource TextMuted}"
+               TextWrapping="Wrap"
+               Margin="0,0,0,10"/>
+
+                                    <!-- Dropdown -->
+                                    <ComboBox Grid.Row="2"
+              ItemsSource="{Binding PresetValues}"
+              SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"
+              Margin="0,0,0,10"/>
+
+                                    <!-- Description -->
+                                    <TextBlock Grid.Row="3"
+               Text="{Binding SelectedPresetDescription}"
+               Foreground="{StaticResource TextMuted}"
+               TextWrapping="Wrap"
+               Margin="0,0,0,12"/>
+
+                                    <!-- Apply -->
+                                    <Button Grid.Row="4"
+            Content="⚡ Apply Preset(Prime)"
+            Command="{Binding ApplyPresetCommand}"            
+            Style="{StaticResource PrimaryButton}"
+            Height="42"
+            Padding="18,10"
+            HorizontalAlignment="Left"
+            MinWidth="180"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <!-- ROW 2: Report full width (as you want) -->
+                        <Border Grid.Row="2" Style="{StaticResource Card}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Text="Report"
+                           FontSize="16"
+                           FontWeight="Bold"
+                           Margin="0,0,0,10"/>
+
+                                <TextBox Grid.Row="1"
+                         Text="{Binding LastApplyReport}"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         IsReadOnly="True"/>
+                            </Grid>
+                        </Border>
+
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ========================= -->
+            <!-- STEAM TAB -->
+            <!-- ========================= -->
+            <TabItem Header="Steam">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18">
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="CS2 Launch Options"
+                                           FontSize="16"
+                                           FontWeight="Bold"
+                                           Margin="0,0,0,10"/>
+
+                                <TextBox Text="{Binding Settings.CS2LaunchOptions, UpdateSourceTrigger=PropertyChanged}"
+                                         Height="90"
+                                         TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto"
+                                         Margin="0,0,0,10"/>
+
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="Recommended Flags"
+                   FontSize="16"
+                   FontWeight="Bold"
+                   Margin="0,0,0,10"/>
+
+                                        <ItemsControl ItemsSource="{Binding LaunchFlags}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="#0F1727"
+                    BorderBrush="{StaticResource Border}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="10,8"
+                    Margin="0,0,10,10">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" Margin="0,2,10,0"/>
+                                                            <StackPanel Grid.Column="1">
+                                                                <TextBlock Text="{Binding Flag}" FontWeight="SemiBold"/>
+                                                                <TextBlock Text="{Binding Description}"
+                   Foreground="{StaticResource TextMuted}"
+                   TextWrapping="Wrap"
+                   MaxWidth="220"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <Button Content="Build Launch Options"
+                Command="{Binding BuildLaunchOptionsCommand}"
+                Style="{StaticResource AnalyzerButton}"
+                Height="38"
+                Margin="0,8,0,0"
+                Padding="2,2,2,2"                                />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+
+                                    <Grid>
+                                        <Border Background="{StaticResource Panel}"
+        BorderBrush="{StaticResource Border}"
+        BorderThickness="1"
+        CornerRadius="12"
+        Padding="12"
+        Margin="0,0,0,10">
+
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="24"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Group 1 (LEFT) -->
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                                    <Button Content="Use Template"
+                    Command="{Binding ApplyLaunchTemplateCommand}"
+                    Style="{StaticResource UtilityButton}"
+                    Height="40"
+                    MinWidth="150"
+                    Padding="18,11"
+                    VerticalContentAlignment="Center"
+                    Margin="0,0,10,0"/>
+
+                                                    <Button Content="Analyze"
+                    Command="{Binding AnalyzeLaunchOptionsCommand}"
+                    Style="{StaticResource AnalyzerButton}"
+                    Height="40"
+                    MinWidth="120"
+                    Padding="18,11"
+                    VerticalContentAlignment="Center"/>
+                                                </StackPanel>
+
+                                                <!-- Group 2 (RIGHT) -->
+                                                <StackPanel Grid.Column="2"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right">
+                                                    <Button Content="Write (PRIME)"
+                    Command="{Binding ApplySteamLaunchOptionsCommand}"
+                    Style="{StaticResource PrimaryButton}"
+                    Height="40"
+                    MinWidth="150"
+                    Padding="18,11"
+                    VerticalContentAlignment="Center"
+                    Margin="0,0,10,0"/>
+
+                                                    <Button Content="Restore"
+                    Command="{Binding RestoreSteamBackupCommand}"
+                    Style="{StaticResource UtilityButton}"
+                    Height="40"
+                    MinWidth="120"
+                    Padding="18,11"
+                    VerticalContentAlignment="Center"
+                    Margin="0,0,10,0"/>
+
+                                                    <Button Content="Restore &amp; Reapply"
+        Command="{Binding RestoreAndReapplyCommand}"
+        Style="{StaticResource UtilityButton}"
+        Height="40"
+        MinWidth="170"
+        Padding="18,11"
+        VerticalContentAlignment="Center"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding LaunchOptionsAdvice}"
+                                           Foreground="{StaticResource TextMuted}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,10"/>
+                                
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Text="Report"
+                                           FontSize="16"
+                                           FontWeight="Bold"
+                                           Margin="0,0,0,10"/>
+
+                                <TextBox Grid.Row="1"
+                                         Text="{Binding LastApplyReport}"
+                                         TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto"
+                                         IsReadOnly="True"/>
+                            </Grid>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ========================= -->
+            <!-- SUPPORT TAB -->
+            <!-- ========================= -->
+            <TabItem Header="Support">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18">
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="About &amp; Diagnostics"
+                                           FontSize="16"
+                                           FontWeight="Bold"
+                                           Margin="0,0,0,10"/>
+
+                                <TextBlock Text="{Binding Diagnostics.AppVersion, StringFormat=Version: {0}}"/>
+                                <TextBlock Text="{Binding Diagnostics.IsPrime, StringFormat=Prime: {0}}"/>
+                                <TextBlock Text="{Binding Diagnostics.IsAdmin, StringFormat=Admin: {0}}"
+                                           Margin="0,0,0,10"/>
+
+                                <TextBlock Text="{Binding Diagnostics.SteamPath, StringFormat=Steam: {0}}"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Diagnostics.LocalConfigCount, StringFormat=localconfig.vdf: {0}}"
+                                           Margin="0,0,0,10"/>
+
+                                <TextBlock Text="{Binding Diagnostics.AppDataPath, StringFormat=AppData: {0}}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,12"/>
+
+                                <WrapPanel>
+                                    <Button Content="Refresh"
+                                            Command="{Binding RefreshDiagnosticsCommand}"
+                                            Style="{StaticResource UtilityButton}"
+                                            Height="34"
+                                            Width="120"
+                                            Margin="0,0,10,10"
+                                            Padding="2,2,2,2"/>
+                                    <Button Content="Export Support Bundle"
+                                            Command="{Binding ExportSupportBundleCommand}"
+                                            Style="{StaticResource UtilityButton}"
+                                            Height="34"
+                                            Width="200"
+                                            Margin="0,0,10,10"
+                                            Padding="2,2,2,2"/>
+                                    <Button Content="Open Log"
+                                            Command="{Binding OpenLogFileCommand}"
+                                            Style="{StaticResource UtilityButton}"
+                                            Height="34"
+                                            Width="120"
+                                            Margin="0,0,10,10"
+                                            Padding="2,2,2,2"/>
+                                    <Button Content="Check Updates"
+                                            Command="{Binding OpenUpdatesPageCommand}"
+                                            Style="{StaticResource AnalyzerButton}"
+                                            Height="34"
+                                            Width="150"
+                                            Margin="0,0,10,10"
+                                            Padding="2,2,2,2"/>
+                                </WrapPanel>
+
+                                <Button Content="Reset to Defaults (Prime + Admin)"
+        Command="{Binding ResetDefaultsCommand}"
+        Style="{StaticResource PrimaryButton}"
+        Height="40"
+        Margin="0,10,0,0"
+        Padding="18,11"
+        VerticalContentAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Text="Report"
+                                           FontSize="16"
+                                           FontWeight="Bold"
+                                           Margin="0,0,0,10"/>
+
+                                <TextBox Grid.Row="1"
+                                         Text="{Binding LastApplyReport}"
+                                         TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto"
+                                         IsReadOnly="True"/>
+                            </Grid>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+        </TabControl>
+
+        <!-- TOASTS (bottom-right) -->
+        <!-- TOASTS: top-center slide-down -->
+        <!-- TOASTS (Top Center, Slide-Down + Fade) -->
+        <ItemsControl ItemsSource="{Binding Toasts}"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Top"
+              Margin="0,16,0,0"
+              IsHitTestVisible="False">
+
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Vertical"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Width="640"
+                    MinHeight="90"
+                    CornerRadius="18"
+                    Padding="16"
+                    Margin="0,10,0,0"
+                    Background="{Binding Type, Converter={StaticResource ToastBgBrush}}"
+                    BorderBrush="#9B6B12"
+                    BorderThickness="2"
+                    Opacity="0">
+
+                        <Border.RenderTransform>
+                            <TranslateTransform Y="-35"/>
+                        </Border.RenderTransform>
+
+                        <Border.Triggers>
+                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                 From="0" To="1"
+                                                 Duration="0:0:0.18"/>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                 From="-35" To="0"
+                                                 Duration="0:0:0.22"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </Border.Triggers>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="34"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Accent dot -->
+                            <TextBlock Grid.Column="0"
+                               Text="●"
+                               FontSize="18"
+                               Margin="0,2,0,0"
+                               Foreground="{Binding Type, Converter={StaticResource ToastAccentBrush}}"/>
+
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding Title}"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="White"/>
+
+                                <TextBlock Text="{Binding Message}"
+                                   Margin="0,6,0,0"
+                                   TextWrapping="Wrap"
+                                   FontSize="13"
+                                   Foreground="{Binding Type, Converter={StaticResource ToastAccentBrush}}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- CONFIRM MODAL OVERLAY -->
+        <Grid Visibility="{Binding IsConfirmOpen, Converter={StaticResource BoolToVis}}"
+      Background="#B0000000"
+      HorizontalAlignment="Stretch"
+      VerticalAlignment="Stretch"
+      Panel.ZIndex="999"
+      IsHitTestVisible="True">
+
+            <!-- card -->
+            <Border Width="720"
+            CornerRadius="22"
+            Padding="22"
+            Background="#121826"
+            BorderBrush="#2A3650"
+            BorderThickness="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center">
+
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="⚠ "
+               FontSize="20"
+               Foreground="#FFD166"
+               VerticalAlignment="Center"/>
+
+                        <TextBlock Text="{Binding ConfirmTitle}"
+               FontSize="19"
+               FontWeight="Bold"
+               Foreground="#FFD166"
+               VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding ConfirmMessage}"
+           Margin="0,14,0,0"
+           TextWrapping="Wrap"
+           FontSize="14"
+           Foreground="#FFD166"/>
+
+                    <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Margin="0,18,0,0">
+
+                        <Button Content="{Binding ConfirmSecondaryText}"
+                        Command="{Binding ConfirmSecondaryCommand}"
+                        Padding="14,10"
+                        Margin="0,0,10,0"
+                        MinWidth="120"/>
+
+                        <Button Content="{Binding ConfirmPrimaryText}"
+                        Command="{Binding ConfirmPrimaryCommand}"
+                        Padding="14,10"
+                        MinWidth="140"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+    </Grid>
+</Window>
